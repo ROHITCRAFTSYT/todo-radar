@@ -22,6 +22,20 @@ def test_extracts_assignee_and_text(repo):
     assert t.line == 2
 
 
+def test_hyphenated_names_ignored(repo):
+    # Found by dogfooding: the tool's own name matched \bTODO\b because
+    # a hyphen is a regex word boundary.
+    repo.write("meta.py", (
+        "# todo-radar scans this file\n"
+        "# see fixme-later.css for styling\n"
+        "# TODO - but this dashed separator is a real marker\n"
+    ))
+    repo.commit("meta")
+    todos = [t for t in scanner.scan_repo(str(repo.root)) if t.path == "meta.py"]
+    assert [(t.line, t.tag) for t in todos] == [(3, "TODO")]
+    assert todos[0].text == "but this dashed separator is a real marker"
+
+
 def test_identifier_lookalikes_ignored(repo):
     # `todo_list` on app.py line 5 must not match (word boundary).
     todos = [t for t in scanner.scan_repo(str(repo.root)) if t.path == "app.py"]

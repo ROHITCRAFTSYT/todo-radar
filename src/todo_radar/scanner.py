@@ -39,15 +39,18 @@ class Todo:
 def marker_pattern(tags: Sequence[str] = DEFAULT_TAGS) -> re.Pattern:
     """Regex matching `TAG`, `TAG:`, `TAG(assignee):` (case-insensitive).
 
-    A word boundary on each side keeps identifiers like `todo_list` or
-    `method.todos` from matching.
+    Plain `\\b` treats `-` as a boundary, so hyphenated names like
+    `todo-radar` or `fixme-later.css` would false-positive; the lookarounds
+    exclude both `_`/alnum AND `-` on either side. A trailing `- ` separator
+    (`TODO - fix`) still matches because the hyphen there is followed by
+    whitespace.
     """
     if not tags:
         raise ValueError("at least one tag is required")
     alt = "|".join(re.escape(t) for t in tags)
     return re.compile(
-        r"\b(?P<tag>%s)\b(?:\((?P<assignee>[^)]{1,64})\))?\s*[:\-]?\s*(?P<text>.*)"
-        % alt,
+        r"(?<![\w-])(?P<tag>%s)(?![\w-])"
+        r"(?:\((?P<assignee>[^)]{1,64})\))?\s*[:\-]?\s*(?P<text>.*)" % alt,
         re.IGNORECASE,
     )
 
